@@ -1,0 +1,63 @@
+<!doctype html>
+<html>
+<head>
+<title>BusyBox demo (arm, TCI)</title>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.2.3/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-rbsA2VBKQhggwzxH7pPCaAqO46MgnOM80zW1RWuH61DGLwZJEdK2Kadq2F9CUG65" crossorigin="anonymous">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/xterm@5.1.0/css/xterm.css">
+</head>
+<body>
+<main class="container">
+
+<h1>BusyBox demo (arm, TCI)</h1>
+
+<p>Example of running BusyBox (arm) emulated on browser using QEMU.</p>
+
+<p>NOTE: This section uses only the slower TCI backend (IR interpreter mode) and does not enable the JIT backend. For JIT-enabled QEMU examples, see the <a href="./index.html">index page</a>.</p>
+
+<h2>Terminal</h2>
+<div class="d-inline-block" id="terminal-busybox-arm"></div>
+
+<p>It can take some time to load and start it.</p>
+
+<hr>
+
+<p>This page is served from <a href="https://github.com/ktock/qemu-demo">qemu-demo repo</a> as GitHub Pages.</p>
+
+<p><a href="./index.html">Back to top</a></p>
+
+</main>
+<script src="./coi-serviceworker.js"></script>
+<script src="./busybox-arm-module.js"></script>
+<script src="./images/busybox-arm/load.js"></script>
+<script type="module">
+  import 'https://unpkg.com/@xterm/xterm@5.5.0/lib/xterm.js';
+  import 'https://unpkg.com/xterm-pty/index.js';
+  import './busybox-arm-module.js'
+  import initEmscriptenModule from './images/busybox-arm/out.js';
+
+  const xterm = new Terminal();
+  xterm.open(document.getElementById("terminal-busybox-arm"));
+
+  const { master, slave } = openpty();
+
+  xterm.loadAddon(master);
+
+  Module.pty = slave;
+  (async () => {
+      const instance = await initEmscriptenModule(Module);
+      
+      var oldPoll = Module['TTY'].stream_ops.poll;
+      var pty = Module['pty'];
+      Module['TTY'].stream_ops.poll = function(stream, timeout){
+          if (!pty.readable) {
+              return (pty.readable ? 1 : 0) | (pty.writable ? 4 : 0);
+          }
+          return oldPoll.call(stream, timeout);
+      }
+  })();
+</script>
+</body>
+
+</html>
